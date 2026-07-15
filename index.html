@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f7f7f2">
-<title>–Ъ–Њ—В-–±–µ–≥—Г–љ</title>
+<title>Кот-бегун</title>
 <style>
   :root {
     --sky-day: #f7f7f2;
@@ -180,25 +180,25 @@
 <div id="stage">
   <div id="wrap">
     <canvas id="game" width="900" height="300"></canvas>
-    <div id="hint">–Я—А–Њ–±–µ–ї/вЖС вАФ –њ—А—Л–ґ–Њ–Ї ¬Ј вЖУ вАФ –њ—А–Є–≥–љ—Г—В—М—Б—П</div>
+    <div id="hint">Пробел/↑ — прыжок · ↓ — пригнуться</div>
   </div>
   <div id="controls">
-    <button id="btnDuck" class="ctrl-btn" aria-label="–Я—А–Є—Б–µ—Б—В—М">вђЗпЄП</button>
-    <button id="btnJump" class="ctrl-btn" aria-label="–Я—А—Л–ґ–Њ–Ї">вђЖпЄП</button>
+    <button id="btnDuck" class="ctrl-btn" aria-label="Присесть">⬇️</button>
+    <button id="btnJump" class="ctrl-btn" aria-label="Прыжок">⬆️</button>
   </div>
 </div>
 
 <div id="overlay">
   <div id="card">
-    <h1 id="cardTitle">рЯР± –Ъ–Њ—В-–±–µ–≥—Г–љ</h1>
-    <p class="subtitle" id="cardSubtitle">–Ъ–∞–Ї –Є–≥—А–∞—В—М</p>
+    <h1 id="cardTitle">🐱 Кот-бегун</h1>
+    <p class="subtitle" id="cardSubtitle">Как играть</p>
     <ul id="rules">
-      <li><span class="ico">рЯРє</span><span>–Я–µ—А–µ–њ—А—Л–≥–Є–≤–∞–є —Е–Њ–Љ—П–Ї–Њ–≤ вАФ <b>–њ—А–Њ–±–µ–ї / вЖС</b> –Є–ї–Є –Ї–љ–Њ–њ–Ї–∞ <b>вђЖпЄП</b></span></li>
-      <li><span class="ico">рЯСИ</span><span>–Я—А–Є—Б–µ–і–∞–є –њ–Њ–і –ї–µ—В–∞—О—Й–Є–Љ –њ–∞–ї—М—Ж–µ–Љ вАФ <b>вЖУ</b> –Є–ї–Є –Ї–љ–Њ–њ–Ї–∞ <b>вђЗпЄП</b></span></li>
-      <li><span class="ico">рЯНФ</span><span>–°–Њ–±–Є—А–∞–є –±—Г—А–≥–µ—А—Л вАФ —Н—В–Њ –Њ—З–Ї–Є</span></li>
+      <li><span class="ico">🐹</span><span>Перепрыгивай хомяков — <b>пробел / ↑</b> или кнопка <b>⬆️</b></span></li>
+      <li><span class="ico">👈</span><span>Приседай под летающим пальцем — <b>↓</b> или кнопка <b>⬇️</b></span></li>
+      <li><span class="ico">🍔</span><span>Собирай бургеры — это очки</span></li>
     </ul>
     <div id="stats"></div>
-    <button id="playBtn">–Ш–≥—А–∞—В—М</button>
+    <button id="playBtn">Играть</button>
   </div>
 </div>
 
@@ -260,22 +260,22 @@
 
   // ---------- Overlay ----------
   function showReadyOverlay() {
-    cardTitle.textContent = 'рЯР± –Ъ–Њ—В-–±–µ–≥—Г–љ';
+    cardTitle.textContent = '🐱 Кот-бегун';
     cardSubtitle.style.display = '';
-    cardSubtitle.textContent = '–Ъ–∞–Ї –Є–≥—А–∞—В—М';
+    cardSubtitle.textContent = 'Как играть';
     rulesEl.style.display = '';
     statsEl.style.display = 'none';
-    playBtn.textContent = '–Ш–≥—А–∞—В—М';
+    playBtn.textContent = 'Играть';
     overlay.classList.remove('hidden');
   }
 
   function showGameOverOverlay() {
-    cardTitle.textContent = 'рЯШњ –Ш–≥—А–∞ –Њ–Ї–Њ–љ—З–µ–љ–∞';
+    cardTitle.textContent = '😿 Игра окончена';
     cardSubtitle.style.display = 'none';
     rulesEl.style.display = 'none';
     statsEl.style.display = 'block';
-    statsEl.innerHTML = `–°—З—С—В: <b>${score}</b> &nbsp;¬Ј&nbsp; –†–µ–Ї–Њ—А–і: <b>${highScore}</b>`;
-    playBtn.textContent = '–Х—Й—С —А–∞–Ј';
+    statsEl.innerHTML = `Счёт: <b>${score}</b> &nbsp;·&nbsp; Рекорд: <b>${highScore}</b>`;
+    playBtn.textContent = 'Ещё раз';
     overlay.classList.remove('hidden');
   }
 
@@ -359,7 +359,7 @@
         y: GROUND_Y + cat.h - 30,
         w: 34,
         h: 30,
-        emoji: 'рЯРє',
+        emoji: '🐹',
       });
     } else {
       obstacles.push({
@@ -368,7 +368,7 @@
         y: GROUND_Y - 6,
         w: 42,
         h: 32,
-        emoji: 'рЯСИ',
+        emoji: '👈',
         bob: rand(0, Math.PI * 2),
       });
     }
@@ -546,7 +546,7 @@
     const bounce = cat.onGround && state === 'playing' ? Math.sin(frame * 0.35) * 2 : 0;
     const h = cat.ducking ? DUCK_H : cat.h;
     const y = GROUND_Y + cat.h - h + (cat.y - GROUND_Y) + bounce;
-    const sprite = (state === 'over' && lastHitType === 'hamster') ? 'рЯШњ' : 'рЯРИ';
+    const sprite = (state === 'over' && lastHitType === 'hamster') ? '😿' : '🐈';
     ctx.font = `${h}px serif`;
     ctx.textBaseline = 'bottom';
     ctx.translate(cat.x, y + h);
@@ -570,7 +570,7 @@
     ctx.textBaseline = 'bottom';
     for (const b of burgers) {
       const bob = Math.sin(frame * 0.1 + b.x) * 3;
-      ctx.fillText('рЯНФ', b.x, b.y + b.h + bob);
+      ctx.fillText('🍔', b.x, b.y + b.h + bob);
     }
   }
 
