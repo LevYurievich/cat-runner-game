@@ -549,8 +549,8 @@
     const sprite = (state === 'over' && lastHitType === 'hamster') ? '😿' : '🐈';
     ctx.font = `${h}px serif`;
     ctx.textBaseline = 'bottom';
-    ctx.translate(cat.x, y + h);
-    if (cat.ducking) ctx.scale(1.15, 0.75);
+    ctx.translate(cat.x + cat.w, y + h);
+    ctx.scale(cat.ducking ? -1.15 : -1, cat.ducking ? 0.75 : 1);
     ctx.fillText(sprite, 0, 0);
     ctx.restore();
   }
