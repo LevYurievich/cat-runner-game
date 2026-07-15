@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f7f7f2">
+<title>–Ъ–Њ—В-–±–µ–≥—Г–љ</title>
+<style>
+  :root {
+    --sky-day: #f7f7f2;
+    --ink-day: #202020;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #222;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 16px;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  #wrap {
+    position: relative;
+    width: min(900px, 96vw);
+    aspect-ratio: 900 / 300;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0,0,0,.5);
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: pointer;
+  }
+  #hint {
+    position: absolute;
+    bottom: 6px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: clamp(9px, 1.6vw, 12px);
+    color: #888;
+    pointer-events: none;
+    letter-spacing: .3px;
+    opacity: .8;
+  }
+
+  /* ---------- Overlay (instructions / game over) ---------- */
+  #overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 10, 14, .6);
+    padding: 20px;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+  #overlay.hidden { display: none; }
+  #card {
+    width: 100%;
+    max-width: 360px;
+    max-height: 92vh;
+    overflow-y: auto;
+    background: #fbfbf8;
+    color: #202020;
+    border-radius: 18px;
+    padding: 26px 24px 22px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  }
+  #card h1 {
+    margin: 0 0 4px;
+    font-size: clamp(20px, 6vw, 26px);
+  }
+  #card .subtitle {
+    margin: 0 0 16px;
+    font-size: 13px;
+    color: #888;
+  }
+  #rules {
+    list-style: none;
+    margin: 0 0 20px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: left;
+  }
+  #rules li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    line-height: 1.35;
+    background: #f0f0ea;
+    border-radius: 10px;
+    padding: 9px 12px;
+  }
+  #rules .ico {
+    font-size: 22px;
+    flex: none;
+    width: 30px;
+    text-align: center;
+  }
+  #rules b { white-space: nowrap; }
+  #stats {
+    display: none;
+    margin: 0 0 18px;
+    font-size: 15px;
+  }
+  #stats b { font-size: 18px; }
+  #playBtn {
+    appearance: none;
+    border: none;
+    width: 100%;
+    padding: 14px 20px;
+    font-size: 17px;
+    font-weight: 700;
+    border-radius: 12px;
+    background: #202020;
+    color: #fbfbf8;
+    cursor: pointer;
+  }
+  #playBtn:active { transform: scale(0.98); }
+
+  /* ---------- Mobile touch controls ---------- */
+  #controls {
+    width: min(900px, 96vw);
+    display: none;
+    justify-content: space-between;
+    padding: 0 10px;
+    z-index: 20;
+  }
+  .ctrl-btn {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255,255,255,.85);
+    box-shadow: 0 6px 18px rgba(0,0,0,.35);
+    font-size: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+  }
+  .ctrl-btn:active { background: rgba(255,255,255,1); transform: scale(0.94); }
+
+  @media (pointer: coarse) {
+    #controls { display: flex; }
+    #hint { display: none; }
+  }
+  html.touch #controls { display: flex; }
+  html.touch #hint { display: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="wrap">
+    <canvas id="game" width="900" height="300"></canvas>
+    <div id="hint">–Я—А–Њ–±–µ–ї/вЖС вАФ –њ—А—Л–ґ–Њ–Ї ¬Ј вЖУ вАФ –њ—А–Є–≥–љ—Г—В—М—Б—П</div>
+  </div>
+  <div id="controls">
+    <button id="btnDuck" class="ctrl-btn" aria-label="–Я—А–Є—Б–µ—Б—В—М">вђЗпЄП</button>
+    <button id="btnJump" class="ctrl-btn" aria-label="–Я—А—Л–ґ–Њ–Ї">вђЖпЄП</button>
+  </div>
+</div>
+
+<div id="overlay">
+  <div id="card">
+    <h1 id="cardTitle">рЯР± –Ъ–Њ—В-–±–µ–≥—Г–љ</h1>
+    <p class="subtitle" id="cardSubtitle">–Ъ–∞–Ї –Є–≥—А–∞—В—М</p>
+    <ul id="rules">
+      <li><span class="ico">рЯРє</span><span>–Я–µ—А–µ–њ—А—Л–≥–Є–≤–∞–є —Е–Њ–Љ—П–Ї–Њ–≤ вАФ <b>–њ—А–Њ–±–µ–ї / вЖС</b> –Є–ї–Є –Ї–љ–Њ–њ–Ї–∞ <b>вђЖпЄП</b></span></li>
+      <li><span class="ico">рЯСИ</span><span>–Я—А–Є—Б–µ–і–∞–є –њ–Њ–і –ї–µ—В–∞—О—Й–Є–Љ –њ–∞–ї—М—Ж–µ–Љ вАФ <b>вЖУ</b> –Є–ї–Є –Ї–љ–Њ–њ–Ї–∞ <b>вђЗпЄП</b></span></li>
+      <li><span class="ico">рЯНФ</span><span>–°–Њ–±–Є—А–∞–є –±—Г—А–≥–µ—А—Л вАФ —Н—В–Њ –Њ—З–Ї–Є</span></li>
+    </ul>
+    <div id="stats"></div>
+    <button id="playBtn">–Ш–≥—А–∞—В—М</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+    document.documentElement.classList.add('touch');
+  }
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const GROUND_Y = 230;
+
+  const overlay = document.getElementById('overlay');
+  const cardTitle = document.getElementById('cardTitle');
+  const cardSubtitle = document.getElementById('cardSubtitle');
+  const rulesEl = document.getElementById('rules');
+  const statsEl = document.getElementById('stats');
+  const playBtn = document.getElementById('playBtn');
+  const btnJump = document.getElementById('btnJump');
+  const btnDuck = document.getElementById('btnDuck');
+
+  const STORAGE_KEY = 'catRunnerHighScore';
+  let highScore = Number(localStorage.getItem(STORAGE_KEY) || 0);
+
+  // ---------- Game state ----------
+  let state = 'ready'; // ready | playing | over
+  let speed = 6;
+  const BASE_SPEED = 6;
+  const MAX_SPEED = 15;
+  let distance = 0;
+  let score = 0;
+  let frame = 0;
+  let groundOffset = 0;
+  let isNight = false;
+  let nightTimer = 0;
+  let lastHitType = null;
+
+  const cat = {
+    x: 80,
+    y: GROUND_Y,
+    w: 44,
+    h: 44,
+    vy: 0,
+    ducking: false,
+    onGround: true,
+  };
+
+  const GRAVITY = 0.85;
+  const JUMP_VELOCITY = -14.5;
+  const DUCK_H = 26;
+
+  let obstacles = [];
+  let burgers = [];
+  let particles = [];
+  let spawnTimer = 0;
+  let burgerTimer = 0;
+
+  // ---------- Overlay ----------
+  function showReadyOverlay() {
+    cardTitle.textContent = 'рЯР± –Ъ–Њ—В-–±–µ–≥—Г–љ';
+    cardSubtitle.style.display = '';
+    cardSubtitle.textContent = '–Ъ–∞–Ї –Є–≥—А–∞—В—М';
+    rulesEl.style.display = '';
+    statsEl.style.display = 'none';
+    playBtn.textContent = '–Ш–≥—А–∞—В—М';
+    overlay.classList.remove('hidden');
+  }
+
+  function showGameOverOverlay() {
+    cardTitle.textContent = 'рЯШњ –Ш–≥—А–∞ –Њ–Ї–Њ–љ—З–µ–љ–∞';
+    cardSubtitle.style.display = 'none';
+    rulesEl.style.display = 'none';
+    statsEl.style.display = 'block';
+    statsEl.innerHTML = `–°—З—С—В: <b>${score}</b> &nbsp;¬Ј&nbsp; –†–µ–Ї–Њ—А–і: <b>${highScore}</b>`;
+    playBtn.textContent = '–Х—Й—С —А–∞–Ј';
+    overlay.classList.remove('hidden');
+  }
+
+  function hideOverlay() {
+    overlay.classList.add('hidden');
+  }
+
+  // ---------- Input ----------
+  function jump() {
+    if (state === 'ready') { startGame(); return; }
+    if (state === 'over') { resetGame(); return; }
+    if (cat.onGround && !cat.ducking) {
+      cat.vy = JUMP_VELOCITY;
+      cat.onGround = false;
+    }
+  }
+  function duckStart() {
+    if (state !== 'playing') return;
+    if (cat.onGround) cat.ducking = true;
+  }
+  function duckEnd() {
+    cat.ducking = false;
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowUp') {
+      e.preventDefault();
+      jump();
+    } else if (e.code === 'ArrowDown') {
+      e.preventDefault();
+      duckStart();
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowDown') duckEnd();
+  });
+
+  // tap anywhere on canvas = jump (works during play; ready/over handled by overlay button)
+  canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    jump();
+  });
+
+  // on-screen mobile controls
+  btnJump.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    jump();
+  });
+  btnDuck.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    duckStart();
+  });
+  btnDuck.addEventListener('pointerup', duckEnd);
+  btnDuck.addEventListener('pointercancel', duckEnd);
+  btnDuck.addEventListener('pointerleave', duckEnd);
+
+  playBtn.addEventListener('click', () => {
+    if (state === 'ready') startGame();
+    else if (state === 'over') resetGame();
+  });
+
+  // ---------- Helpers ----------
+  function rand(min, max) { return Math.random() * (max - min) + min; }
+  function rectsOverlap(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function catHitbox() {
+    const h = cat.ducking ? DUCK_H : cat.h;
+    const y = GROUND_Y + cat.h - h + (cat.y - GROUND_Y);
+    return { x: cat.x + 6, y: y + 4, w: cat.w - 14, h: h - 6 };
+  }
+
+  // ---------- Spawning ----------
+  function spawnObstacle() {
+    const r = Math.random();
+    if (r < 0.65) {
+      obstacles.push({
+        type: 'hamster',
+        x: W + 20,
+        y: GROUND_Y + cat.h - 30,
+        w: 34,
+        h: 30,
+        emoji: 'рЯРє',
+      });
+    } else {
+      obstacles.push({
+        type: 'finger',
+        x: W + 20,
+        y: GROUND_Y - 6,
+        w: 42,
+        h: 32,
+        emoji: 'рЯСИ',
+        bob: rand(0, Math.PI * 2),
+      });
+    }
+  }
+
+  function spawnBurger() {
+    const onGround = Math.random() < 0.4;
+    burgers.push({
+      x: W + 20,
+      y: onGround ? GROUND_Y + cat.h - 30 : GROUND_Y - rand(50, 90),
+      w: 26,
+      h: 26,
+      collected: false,
+    });
+  }
+
+  function spawnParticles(x, y, color) {
+    for (let i = 0; i < 8; i++) {
+      particles.push({
+        x, y,
+        vx: rand(-3, 3),
+        vy: rand(-4, -1),
+        life: 30,
+        color,
+      });
+    }
+  }
+
+  // ---------- Game flow ----------
+  function startGame() {
+    state = 'playing';
+    hideOverlay();
+  }
+
+  function resetGame() {
+    speed = BASE_SPEED;
+    distance = 0;
+    score = 0;
+    frame = 0;
+    obstacles = [];
+    burgers = [];
+    particles = [];
+    spawnTimer = 60;
+    burgerTimer = 90;
+    cat.y = GROUND_Y;
+    cat.vy = 0;
+    cat.ducking = false;
+    cat.onGround = true;
+    lastHitType = null;
+    isNight = false;
+    nightTimer = 0;
+    state = 'playing';
+    hideOverlay();
+  }
+
+  function gameOver(hitType) {
+    state = 'over';
+    lastHitType = hitType;
+    spawnParticles(cat.x + cat.w / 2, cat.y, '#ff5b5b');
+    if (score > highScore) {
+      highScore = score;
+      localStorage.setItem(STORAGE_KEY, String(highScore));
+    }
+    showGameOverOverlay();
+  }
+
+  // ---------- Update ----------
+  function update() {
+    frame++;
+
+    if (state !== 'playing') return;
+
+    speed = Math.min(MAX_SPEED, BASE_SPEED + distance / 1400);
+    distance += speed;
+    score = Math.floor(distance / 5);
+
+    nightTimer++;
+    if (nightTimer > 900) {
+      isNight = !isNight;
+      nightTimer = 0;
+    }
+
+    groundOffset = (groundOffset + speed) % 40;
+
+    if (!cat.onGround) {
+      cat.vy += GRAVITY;
+      cat.y += cat.vy;
+      if (cat.y >= GROUND_Y) {
+        cat.y = GROUND_Y;
+        cat.vy = 0;
+        cat.onGround = true;
+      }
+    }
+
+    spawnTimer -= 1;
+    if (spawnTimer <= 0) {
+      spawnObstacle();
+      const gap = rand(70, 130) - Math.min(40, speed * 4);
+      spawnTimer = Math.max(45, gap);
+    }
+    burgerTimer -= 1;
+    if (burgerTimer <= 0) {
+      spawnBurger();
+      burgerTimer = rand(110, 200);
+    }
+
+    for (const o of obstacles) {
+      o.x -= speed;
+      if (o.type === 'finger') o.bob += 0.15;
+    }
+    obstacles = obstacles.filter(o => o.x + o.w > -10);
+
+    for (const b of burgers) {
+      b.x -= speed;
+    }
+    burgers = burgers.filter(b => b.x + b.w > -10 && !b.collected);
+
+    for (const p of particles) {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.life--;
+    }
+    particles = particles.filter(p => p.life > 0);
+
+    const hb = catHitbox();
+    for (const o of obstacles) {
+      const ob = { x: o.x, y: o.y, w: o.w, h: o.h };
+      if (o.type === 'finger') {
+        ob.y = GROUND_Y - 6 + Math.sin(o.bob) * 4;
+      }
+      if (rectsOverlap(hb, ob)) {
+        gameOver(o.type);
+        break;
+      }
+    }
+    for (const b of burgers) {
+      const bb = { x: b.x, y: b.y, w: b.w, h: b.h };
+      if (!b.collected && rectsOverlap(hb, bb)) {
+        b.collected = true;
+        score += 25;
+        spawnParticles(b.x + b.w / 2, b.y, '#ffb020');
+      }
+    }
+  }
+
+  // ---------- Draw ----------
+  function drawGround(ink) {
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND_Y + 44);
+    ctx.lineTo(W, GROUND_Y + 44);
+    ctx.stroke();
+    ctx.globalAlpha = 0.5;
+    for (let x = -groundOffset; x < W; x += 40) {
+      ctx.beginPath();
+      ctx.moveTo(x, GROUND_Y + 44);
+      ctx.lineTo(x - 10, GROUND_Y + 50);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawStars() {
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 20; i++) {
+      const sx = (i * 137 + frame * 0.2) % W;
+      const sy = (i * 53) % 150 + 10;
+      ctx.globalAlpha = 0.3 + 0.4 * Math.sin(frame * 0.02 + i);
+      ctx.fillRect(sx, sy, 2, 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawCat() {
+    ctx.save();
+    const bounce = cat.onGround && state === 'playing' ? Math.sin(frame * 0.35) * 2 : 0;
+    const h = cat.ducking ? DUCK_H : cat.h;
+    const y = GROUND_Y + cat.h - h + (cat.y - GROUND_Y) + bounce;
+    const sprite = (state === 'over' && lastHitType === 'hamster') ? 'рЯШњ' : 'рЯРИ';
+    ctx.font = `${h}px serif`;
+    ctx.textBaseline = 'bottom';
+    ctx.translate(cat.x, y + h);
+    if (cat.ducking) ctx.scale(1.15, 0.75);
+    ctx.fillText(sprite, 0, 0);
+    ctx.restore();
+  }
+
+  function drawObstacles() {
+    ctx.textBaseline = 'bottom';
+    for (const o of obstacles) {
+      ctx.font = `${o.h + 6}px serif`;
+      let y = o.y;
+      if (o.type === 'finger') y = GROUND_Y - 6 + Math.sin(o.bob) * 4;
+      ctx.fillText(o.emoji, o.x, y + o.h);
+    }
+  }
+
+  function drawBurgers() {
+    ctx.font = '24px serif';
+    ctx.textBaseline = 'bottom';
+    for (const b of burgers) {
+      const bob = Math.sin(frame * 0.1 + b.x) * 3;
+      ctx.fillText('рЯНФ', b.x, b.y + b.h + bob);
+    }
+  }
+
+  function drawParticles() {
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / 30);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x, p.y, 4, 4);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawUI(ink) {
+    ctx.fillStyle = ink;
+    ctx.font = 'bold 18px monospace';
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'right';
+    ctx.fillText(String(score).padStart(5, '0'), W - 20, 16);
+    ctx.font = '13px monospace';
+    ctx.globalAlpha = 0.6;
+    ctx.fillText('HI ' + String(highScore).padStart(5, '0'), W - 20, 40);
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'left';
+  }
+
+  function render() {
+    const sky = isNight ? '#0b0e1a' : '#f7f7f2';
+    const ink = isNight ? '#eef0ff' : '#202020';
+
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    if (isNight) drawStars();
+
+    drawGround(ink);
+
+    ctx.fillStyle = ink;
+    drawObstacles();
+    drawBurgers();
+    drawCat();
+    drawParticles();
+    drawUI(ink);
+  }
+
+  function loop() {
+    update();
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  showReadyOverlay();
+  loop();
+})();
+</script>
+</body>
+</html>
